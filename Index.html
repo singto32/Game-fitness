@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>30-Day Dunk &amp; Lean Challenge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['IBM Plex Sans Thai', 'Inter', 'sans-serif'],
+            display: ['Kanit', 'sans-serif'],
+            mono: ['IBM Plex Mono', 'monospace']
+          },
+          colors: {
+            court: {
+              bg: '#0E1013',
+              card: '#161B22',
+              border: '#262E3B',
+              orange: '#FF6B2C',
+              cyan: '#38BDF8',
+              emerald: '#10B981'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0E1013;
+      color: #F1F5F9;
+      font-family: 'IBM Plex Sans Thai', sans-serif;
+    }
+    .tab-btn.active {
+      background-color: #FF6B2C;
+      color: #0E1013;
+      font-weight: 700;
+    }
+    .quest-card {
+      transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .quest-card:active {
+      transform: scale(0.99);
+    }
+    @keyframes spinPop {
+      0% { transform: scale(0.95); opacity: 0.6; }
+      60% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: spinPop 0.28s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-orange-500/30 selection:text-orange-200">
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-xs rounded-xl border border-orange-500/40 bg-[#1C222D] px-4 py-3 text-sm font-medium text-white shadow-2xl"></div>
+
+  <div class="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-7">
+    <!-- Top Player HUD -->
+    <header class="rounded-2xl border border-[#262E3B] bg-[#161B22] p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="rank-badge" class="inline-flex items-center rounded-full bg-orange-500/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-orange-400">LV.1 ROOKIE</span>
+            <span class="font-mono text-xs text-slate-400">30-DAY CHALLENGE</span>
+          </div>
+          <h1 class="mt-1 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">DUNK &amp; LEAN RPG</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="sound-toggle" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-[#262E3B] bg-[#0E1013] px-3 py-2 text-xs font-medium text-slate-300 hover:border-orange-500/50 hover:text-white">
+            <i data-lucide="volume-2" class="h-4 w-4 text-orange-400"></i>
+            <span id="sound-label">เสียง: เปิด</span>
+          </button>
+          <button id="reset-btn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-[#262E3B] bg-[#0E1013] px-3 py-2 text-xs font-medium text-slate-400 hover:border-red-500/50 hover:text-red-300">
+            <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+            <span>รีเซ็ต</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- XP & Stats Bar -->
+      <div class="mt-4 grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div class="rounded-xl bg-[#0E1013] p-3">
+          <div class="text-xs text-slate-400">XP สะสม</div>
+          <div id="stat-xp" class="mt-0.5 font-mono text-lg font-semibold text-orange-400 sm:text-xl">0 XP</div>
+        </div>
+        <div class="rounded-xl bg-[#0E1013] p-3">
+          <div class="text-xs text-slate-400">วันที่เคลียร์ครบ</div>
+          <div id="stat-days" class="mt-0.5 font-mono text-lg font-semibold text-sky-400 sm:text-xl">0 / 30</div>
+        </div>
+        <div class="rounded-xl bg-[#0E1013] p-3">
+          <div class="text-xs text-slate-400">บอสที่โค่นแล้ว</div>
+          <div id="stat-bosses" class="mt-0.5 font-mono text-lg font-semibold text-emerald-400 sm:text-xl">0 / 4</div>
+        </div>
+      </div>
+
+      <div class="mt-3.5">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span id="next-rank-text">อีก 300 XP เพื่ออัปแรงก์ STREETBALLER</span>
+          <span id="xp-pct" class="font-mono text-orange-400">0%</span>
+        </div>
+        <div class="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-[#0E1013]">
+          <div id="xp-bar" class="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="mt-4 grid grid-cols-4 gap-1.5 rounded-2xl border border-[#262E3B] bg-[#161B22] p-1.5" aria-label="เมนูหลัก">
+      <button type="button" data-tab="quests" class="tab-btn active flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs sm:text-sm text-slate-300 transition">
+        <i data-lucide="flame" class="h-4 w-4 shrink-0"></i>
+        <span class="truncate">ภารกิจวันนี้</span>
+      </button>
+      <button type="button" data-tab="meals" class="tab-btn flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs sm:text-sm text-slate-300 transition hover:text-white">
+        <i data-lucide="utensils" class="h-4 w-4 shrink-0"></i>
+        <span class="truncate">เมนูกินง่าย</span>
+      </button>
+      <button type="button" data-tab="bosses" class="tab-btn flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs sm:text-sm text-slate-300 transition hover:text-white">
+        <i data-lucide="trophy" class="h-4 w-4 shrink-0"></i>
+        <span class="truncate">ด่านบอส</span>
+      </button>
+      <button type="button" data-tab="workout" class="tab-btn flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs sm:text-sm text-slate-300 transition hover:text-white">
+        <i data-lucide="dumbbell" class="h-4 w-4 shrink-0"></i>
+        <span class="truncate">ท่าซ้อม</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: DAILY QUESTS & ANTI-BOREDOM GACHA -->
+    <section id="tab-quests" class="mt-5 space-y-5">
+      <!-- Day Selector -->
+      <div class="rounded-2xl border border-[#262E3B] bg-[#161B22] p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-xs text-slate-400">เลือกวันในชาเลนจ์ 30 วัน</div>
+            <h2 id="current-day-title" class="font-display text-xl font-bold text-white">วันที่ 1 — จันทร์: Upper A (ปลดล็อกดึงข้อ)</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="prev-day" type="button" class="rounded-xl border border-[#262E3B] bg-[#0E1013] p-2 text-slate-300 hover:border-orange-500 hover:text-white" aria-label="วันก่อนหน้า">
+              <i data-lucide="chevron-left" class="h-4 w-4"></i>
+            </button>
+            <span id="day-counter" class="min-w-[74px] text-center font-mono text-sm font-semibold text-orange-400">DAY 01</span>
+            <button id="next-day" type="button" class="rounded-xl border border-[#262E3B] bg-[#0E1013] p-2 text-slate-300 hover:border-orange-500 hover:text-white" aria-label="วันถัดไป">
+              <i data-lucide="chevron-right" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Daily Quests -->
+        <div id="quest-list" class="mt-4 space-y-2.5"></div>
+      </div>
+
+      <!-- Anti-Boredom Mini-Challenge Gacha -->
+      <div class="rounded-2xl border border-orange-500/35 bg-gradient-to-br from-[#1B1F2A] to-[#14171F] p-4 sm:p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-sky-400">
+              <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
+              <span>ANTI-BOREDOM GACHA</span>
+            </div>
+            <h3 class="mt-1 font-display text-xl font-bold text-white">เบื่อแล้วใช่ไหม? สุ่มมินิชาเลนจ์ 2 นาที!</h3>
+            <p class="mt-1 text-sm text-slate-400">กดสุ่มภารกิจสั้นๆ เอาไว้เล่นคั่นเวลาตอนนั่งเบื่อหรือก่อนจับมือถือ ทำจบรับโบนัส +25 XP</p>
+          </div>
+          <button id="spin-gacha" type="button" class="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-[#0E1013] shadow-lg shadow-orange-500/20 hover:bg-orange-400 active:scale-95 transition">
+            <i data-lucide="dices" class="h-4 w-4"></i>
+            <span>สุ่มชาเลนจ์</span>
+          </button>
+        </div>
+
+        <div id="gacha-box" class="mt-4 rounded-xl border border-[#262E3B] bg-[#0E1013] p-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <span id="gacha-tag" class="inline-block rounded-md bg-sky-500/15 px-2 py-0.5 font-mono text-xs text-sky-400">EXPLOSIVE</span>
+              <div id="gacha-title" class="mt-1.5 text-base font-bold text-white">กดปุ่ม "สุ่มชาเลนจ์" เพื่อรับภารกิจพิเศษ!</div>
+              <p id="gacha-desc" class="mt-0.5 text-sm text-slate-400">มีทั้งหมด 12 ภารกิจสุ่ม ทั้งบาส แรงกระโดด ดึงข้อ และวิดพื้น</p>
+            </div>
+            <button id="complete-gacha" type="button" disabled class="shrink-0 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 text-sm font-semibold text-emerald-300 opacity-40 transition disabled:cursor-not-allowed">
+              ทำสำเร็จ! +25 XP
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EASY MEAL BUILDER -->
+    <section id="tab-meals" class="mt-5 hidden space-y-5">
+      <div class="rounded-2xl border border-[#262E3B] bg-[#161B22] p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display text-xl font-bold text-white">จัดเซ็ตเมนูกินง่าย (7-11 / ตามสั่ง / บ้าน)</h2>
+            <p class="mt-0.5 text-sm text-slate-400">กด "สุ่มใหม่" หรือเลือกเมนูแต่ละมื้อ เป้าหมายคือหยุดกินมื้อเดียวและดันโปรตีนให้ถึง 120–140g/วัน</p>
+          </div>
+          <button id="shuffle-all-meals" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-bold text-[#0E1013] hover:bg-sky-400 transition">
+            <i data-lucide="shuffle" class="h-4 w-4"></i>
+            <span>สุ่มทั้งวันใหม่</span>
+          </button>
+        </div>
+
+        <!-- Protein Meter -->
+        <div class="mt-4 rounded-xl bg-[#0E1013] p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span class="font-medium text-slate-300">โปรตีนรวมจากเมนูที่เลือก (ค่าประมาณ)</span>
+            <span id="meal-totals" class="font-mono font-semibold text-orange-400">0g โปรตีน · ~0 kcal</span>
+          </div>
+          <div class="mt-2 h-3 w-full overflow-hidden rounded-full bg-[#1E2530]">
+            <div id="protein-bar" class="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="protein-status" class="mt-1.5 text-xs text-slate-400">เป้าหมายวัย 15 สายบาส: 120–140g โปรตีน / วัน (ห้ามอดมื้อก่อนไปเล่นบาส)</div>
+        </div>
+
+        <!-- 4 Meal Slots -->
+        <div id="meal-slots" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 4-WEEK BOSS FIGHTS -->
+    <section id="tab-bosses" class="mt-5 hidden space-y-5">
+      <div class="rounded-2xl border border-[#262E3B] bg-[#161B22] p-4 sm:p-5">
+        <h2 class="font-display text-xl font-bold text-white">ด่านบอสประจำ 4 สัปดาห์ (+150 XP / บอส)</h2>
+        <p class="mt-1 text-sm text-slate-400">ไม่ต้องรอให้ครบ 3 เดือนถึงจะเห็นผล โค่นบอสทีละสัปดาห์เพื่ออัปแรงก์และเก็บสถิติจริงของตัวเอง</p>
+        <div id="boss-list" class="mt-4 space-y-3"></div>
+      </div>
+
+      <!-- Baseline Stats Logger -->
+      <div class="rounded-2xl border border-[#262E3B] bg-[#161B22] p-4 sm:p-5">
+        <h3 class="font-display text-lg font-bold text-white">บันทึกสถิติส่วนตัว (Baseline → ปัจจุบัน)</h3>
+        <p class="mt-0.5 text-xs text-slate-400">กรอกตัวเลขที่วัดได้จริง ระบบจะบันทึกไว้ในเครื่องให้อัตโนมัติ</p>
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <label class="block rounded-xl bg-[#0E1013] p-3">
+            <span class="block text-xs text-slate-400">วิดพื้นสูงสุด (ครั้ง)</span>
+            <input id="log-pushup" type="number" min="0" max="200" placeholder="เช่น 12" class="mt-1.5 w-full rounded-lg border border-[#262E3B] bg-[#161B22] px-2.5 py-1.5 font-mono text-sm text-white focus:border-orange-500 focus:outline-none">
+          </label>
+          <label class="block rounded-xl bg-[#0E1013] p-3">
+            <span class="block text-xs text-slate-400">โหนบาร์ค้าง (วินาที)</span>
+            <input id="log-hang" type="number" min="0" max="300" placeholder="เช่น 25" class="mt-1.5 w-full rounded-lg border border-[#262E3B] bg-[#161B22] px-2.5 py-1.5 font-mono text-sm text-white focus:border-orange-500 focus:outline-none">
+          </label>
+          <label class="block rounded-xl bg-[#0E1013] p-3">
+            <span class="block text-xs text-slate-400">กระโดดสูง (ซม.)</span>
+            <input id="log-vert" type="number" min="0" max="150" placeholder="เช่น 42" class="mt-1.5 w-full rounded-lg border border-[#262E3B] bg-[#161B22] px-2.5 py-1.5 font-mono text-sm text-white focus:border-orange-500 focus:outline-none">
+          </label>
+          <label class="block rounded-xl bg-[#0E1013] p-3">
+            <span class="block text-xs text-slate-400">น้ำหนักเฉลี่ย (กก.)</span>
+            <input id="log-weight" type="number" step="0.1" min="30" max="150" placeholder="79.0" class="mt-1.5 w-full rounded-lg border border-[#262E3B] bg-[#161B22] px-2.5 py-1.5 font-mono text-sm text-white focus:border-orange-500 focus:outline-none">
+          </label>
+        </div>
+        <div class="mt-3 flex justify-end">
+          <button id="save-stats-btn" type="button" class="rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-[#0E1013] hover:bg-orange-400 transition">บันทึกสถิติ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: WORKOUT & REST TIMER -->
+    <section id="tab-workout" class="mt-5 hidden space-y-5">
+      <!-- Built-in Rest Timer -->
+      <div class="rounded-2xl border border-[#262E3B] bg-[#161B22] p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="font-mono text-xs text-sky-400">REST TIMER</div>
+            <div id="timer-display" class="font-mono text-4xl font-bold text-white">01:30</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-sec="60" class="preset-timer rounded-lg border border-[#262E3B] bg-[#0E1013] px-3 py-2 font-mono text-xs text-slate-300 hover:border-sky-400 hover:text-white">60 วิ</button>
+            <button type="button" data-sec="75" class="preset-timer rounded-lg border border-[#262E3B] bg-[#0E1013] px-3 py-2 font-mono text-xs text-slate-300 hover:border-sky-400 hover:text-white">75 วิ</button>
+            <button type="button" data-sec="90" class="preset-timer rounded-lg border border-orange-500/60 bg-[#0E1013] px-3 py-2 font-mono text-xs text-orange-400 hover:border-orange-400">90 วิ</button>
+            <button id="timer-start" type="button" class="rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-[#0E1013] hover:bg-orange-400">เริ่มจับเวลา</button>
+            <button id="timer-reset" type="button" class="rounded-xl border border-[#262E3B] bg-[#0E1013] px-3 py-2 text-xs text-slate-300 hover:text-white">รีเซ็ต</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Day Workout Selector -->
+      <div class="rounded-2xl border border-[#262E3B] bg-[#161B22] p-4 sm:p-5">
+        <div id="weekday-pills" class="flex flex-wrap gap-1.5"></div>
+        <div id="workout-detail" class="mt-4"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Confirmation Modal (replaces confirm()) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-[#262E3B] bg-[#161B22] p-5 shadow-2xl">
+      <h3 class="font-display text-lg font-bold text-white">รีเซ็ตความคืบหน้าทั้งหมด?</h3>
+      <p class="mt-1.5 text-sm text-slate-400">XP, วันที่เคลียร์แล้ว และด่านบอสทั้งหมดจะกลับไปเริ่มที่ 0 ใหม่</p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="cancel-reset" type="button" class="rounded-xl border border-[#262E3B] px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white">ยกเลิก</button>
+        <button id="confirm-reset" type="button" class="rounded-xl bg-red-500 px-4 py-2 text-xs font-bold text-white hover:bg-red-400">ยืนยันรีเซ็ต</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'dunk_lean_rpg_v1';
+
+    const WEEK_SCHEDULE = [
+      {
+        day: 'จันทร์',
+        title: 'Upper A — ปลดล็อกดึงข้อ + แรงดัน',
+        time: '35–40 นาที (หลังเลิกเรียน)',
+        exercises: [
+          { name: 'Dead Hang (โหนค้าง)', sets: '3 × 20–30 วิ', rest: '60 วิ', cue: 'โหนนิ่งๆ บีบสะบักลง ไม่ยกไหล่ติดหู' },
+          { name: 'Negative Pull-Up (กระโดดขึ้นหย่อนช้าๆ)', sets: '4 × 4–6 ครั้ง', rest: '90 วิ', cue: 'ค้างคางเหนือบาร์ 1 วิ แล้วต้านลงช้าๆ 4–5 วิ' },
+          { name: 'Push-Up (วิดพื้นฟอร์มสวย)', sets: '4 × Max-1', rest: '75 วิ', cue: 'ศอกกาง 45 องศา อกเกือบแตะพื้น' },
+          { name: 'Barbell Row (20 กก.)', sets: '4 × 12–15 ครั้ง', rest: '75 วิ', cue: 'ดึงบาร์เข้าหาสะดือ บีบหลังบนแก้ไหล่ห่อ' }
+        ]
+      },
+      {
+        day: 'อังคาร',
+        title: 'Explosive Legs A — สปริงข้อเท้า + ขาเดียว',
+        time: '35–40 นาที (หลังเลิกเรียน)',
+        exercises: [
+          { name: 'Pogo Jumps (กระโดดข้อเท้าล้วน)', sets: '3 × 20 ครั้ง', rest: '60 วิ', cue: 'แตะพื้นแล้วดีดขึ้นให้ไวที่สุดเหมือนพื้นร้อน' },
+          { name: 'Max Squat Jump (กระโดดสุดแรง)', sets: '4 × 5 ครั้ง', rest: '90 วิ', cue: 'ใส่เต็ม 100% ทุกครั้ง พักนานไม่ให้ล้า' },
+          { name: 'Bulgarian Split Squat (DB ข้างละ 10 กก.)', sets: '3 × 8–10 / ข้าง', rest: '90 วิ', cue: 'ลงช้า 2 วิ ถีบส้นเท้าขึ้นมาแรงๆ' },
+          { name: 'Single-Leg Calf Raise', sets: '3 × 15 / ข้าง', rest: '60 วิ', cue: 'เขย่งสุดลงสุด สร้างแรงดีดน่อง' }
+        ]
+      },
+      {
+        day: 'พุธ',
+        title: 'Active Recovery — ยืดเหยียด / พักเวท',
+        time: '15–20 นาที',
+        exercises: [
+          { name: 'Hip Flexor & Hamstring Stretch', sets: '2 × 45 วิ / ข้าง', rest: '—', cue: 'คลายสะโพกและหลังขาให้ก้าววิ่งได้ยาวขึ้น' },
+          { name: 'Ankle Mobility + Foam Roll/เดินเบาๆ', sets: '10 นาที', rest: '—', cue: 'เน้นฟื้นตัว ไม่ต้องหักโหม' }
+        ]
+      },
+      {
+        day: 'พฤหัสบดี',
+        title: 'Upper B — หลังบน + ไหล่ + แกนกลาง',
+        time: '35–40 นาที (หลังเลิกเรียน)',
+        exercises: [
+          { name: 'Scapular Pull-Up (ดึงสะบัก)', sets: '3 × 10 ครั้ง', rest: '60 วิ', cue: 'แขนตรงตลอด ใช้แรงสะบักดึงตัวขึ้นเล็กน้อย' },
+          { name: 'Negative Pull-Up', sets: '3 × 5 ครั้ง', rest: '90 วิ', cue: 'คุมจังหวะลงให้ช้าที่สุดเท่าที่ไหว' },
+          { name: 'DB Lateral Raise (5–10 กก.)', sets: '3 × 15 ครั้ง', rest: '60 วิ', cue: 'กางแขนไม่เหวี่ยงตัว ปั้นทรงไหล่กว้าง' },
+          { name: 'Hollow Body Hold', sets: '3 × 30–40 วิ', rest: '60 วิ', cue: 'กดหลังล่างแนบพื้นตลอดเวลา แก้หลังแอ่น' }
+        ]
+      },
+      {
+        day: 'ศุกร์',
+        title: 'Basketball + Sprint Speed',
+        time: '60–90 นาที (ช่วงบ่าย)',
+        exercises: [
+          { name: '15–20m Max Sprint (ก่อนลงทีมบาส)', sets: '5 รอบ', rest: '90 วิ', cue: 'วิ่งเต็มสปีดตอนขายังสด พักให้หายเหนื่อยก่อนรอบถัดไป' },
+          { name: 'เล่นบาส / ซ้อม Isolation & First Step', sets: '45–60 นาที', rest: 'ตามเกม', cue: 'อย่าลืมกินคาร์บก่อนลงสนาม 60 นาที!' }
+        ]
+      },
+      {
+        day: 'เสาร์',
+        title: 'Explosive Legs B + บาสช่วงบ่าย',
+        time: '40 นาที (สาย) + บาส (บ่าย)',
+        exercises: [
+          { name: 'Broad Jump (กระโดดไกลสองขา)', sets: '4 × 5 ครั้ง', rest: '90 วิ', cue: 'เหวี่ยงแขนส่งแรง พุ่งตัวไปข้างหน้าให้ไกลสุด' },
+          { name: 'Single-Leg RDL (DB 10 กก.)', sets: '3 × 10 / ข้าง', rest: '75 วิ', cue: 'ปั้นหลังขาและก้น ซึ่งเป็นเครื่องยนต์หลักในการวิ่งไว' },
+          { name: 'Barbell Squat Jump เบาๆ (20 กก.) หรือ Bodyweight', sets: '3 × 6 ครั้ง', rest: '90 วิ', cue: 'เน้นความเร็วในการดีดตัวขึ้น' }
+        ]
+      },
+      {
+        day: 'อาทิตย์',
+        title: 'Full Rest — พักเต็มที่เพื่อโตและซ่อมกล้ามเนื้อ',
+        time: 'พักผ่อน',
+        exercises: [
+          { name: 'นอน 8–9 ชั่วโมง + กินโปรตีนให้ถึง', sets: 'ตลอดวัน', rest: '—', cue: 'วัย 15 โกรทฮอร์โมนหลั่งตอนหลับลึก พักให้พอจะได้แรงพุ่งวันจันทร์' }
+        ]
+      }
+    ];
+
+    const DAILY_QUESTS = [
+      { id: 'workout', title: 'เคลียร์โปรแกรมซ้อมวันนี้', desc: 'ทำตามตารางวันนั้น (หรือพัก/ยืดเหยียดในวันพัก)', xp: 50, icon: 'dumbbell' },
+      { id: 'meals', title: 'กินครบ 2–3 มื้อ + เวย์ (ไม่อดก่อนบาส)', desc: 'ห้ามปล่อยท้องว่างทั้งวันจนเหลือมื้อเย็นมื้อเดียว', xp: 30, icon: 'utensils' },
+      { id: 'noliquid', title: 'งดน้ำหวาน / ชานม / ของทอดจุกจิก', desc: 'ดื่มน้ำเปล่า หรือ Coke Zero / 0 แคลได้ตามปกติ', xp: 20, icon: 'droplets' },
+      { id: 'sleep', title: 'นอนครบ 8 ชม. + งดคาเฟอีนหลังบ่าย 2', desc: 'ฟื้นตัวเต็มที่ให้ระบบประสาทสดพร้อมกระโดด', xp: 20, icon: 'moon' }
+    ];
+
+    const GACHA_POOL = [
+      { tag: 'PULL-UP', title: 'Dead Hang ท้าความอึด 25 วินาที', desc: 'ขึ้นโหนบาร์ค้างไว้ 25 วิ ห้ามปล่อยมือก่อนครบเวลา' },
+      { tag: 'BOUNCE', title: 'Pogo Jumps 30 ทีติด', desc: 'กระโดดด้วยปลายเท้าและข้อเท้าล้วนๆ เหมือนพื้นร้อน 30 ครั้ง' },
+      { tag: 'UPPER', title: 'ภาษีวิดพื้น 15 ทีก่อนจับมือถือ', desc: 'ทำวิดพื้นฟอร์มสวย 15 ครั้ง (แบ่ง 2 เซ็ตได้ถ้าไม่ไหว)' },
+      { tag: 'PULL-UP', title: 'Negative Pull-Up 3 ทีช้าๆ', desc: 'กระโดดขึ้นบาร์แล้วต้านลงช้าๆ นับ 5 วินาทีต่อครั้ง ครบ 3 ครั้ง' },
+      { tag: 'CORE', title: 'Hollow Body Hold 35 วินาที', desc: 'นอนหงายยกขาและไหล่ กดหลังล่างติดพื้นนิ่งๆ 35 วิ' },
+      { tag: 'BASKETBALL', title: 'มือซ้ายล้วน! ครอสโอเวอร์ 60 ที', desc: 'หยิบลูกบาสมาเดาะมือข้างไม่ถนัดหรือครอสโอเวอร์เร็ว 60 ครั้ง' },
+      { tag: 'LEGS', title: 'Wall Sit นั่งพิงกำแพง 45 วินาที', desc: 'พิงกำแพงย่อเข่า 90 องศา มือห้ามวางบนขา 45 วินาทีเต็ม' },
+      { tag: 'SPEED', title: 'High Knees สปีดเต็มที่ 20 วินาที × 2', desc: 'ซอยเท้าสูงอยู่กับที่ให้ไวที่สุด 20 วิ พัก 30 วิ ทำ 2 รอบ' },
+      { tag: 'POSTURE', title: 'Scapular Pull-Up 12 ทีแก้ไหล่ห่อ', desc: 'โหนบาร์แขนตรง บีบสะบักดึงตัวขึ้นช้าๆ 12 ครั้ง' },
+      { tag: 'CALVES', title: 'เขย่งน่องขาเดียวข้างละ 20 ที', desc: 'ยืนบนขอบบันไดหรือพื้นราบ เขย่งสุดลงสุดข้างละ 20 ครั้ง' },
+      { tag: 'NUTRITION', title: 'ดื่มน้ำเปล่าทันที 1 แก้วใหญ่', desc: 'เติมน้ำให้ร่างกาย 400–500 มล. ลดความหิวจุกจิกและช่วยแรงดีด' },
+      { tag: 'BOUNCE', title: 'Standing Broad Jump 3 ทีสุดแรง', desc: 'หาพื้นที่ปลอดภัยแล้วกระโดดไกลสองขาให้ไกลที่สุด 3 ครั้ง พักครั้งละ 30 วิ' }
+    ];
+
+    const MEAL_DATA = {
+      lunch: {
+        label: 'มื้อเที่ยง (โรงเรียน / ตามสั่ง)',
+        hint: 'เน้นโปรตีนแน่นๆ + ข้าวพออิ่ม',
+        options: [
+          { name: 'ข้าวไก่ย่างไม่หนัง + ไข่ต้ม 2 ฟอง', protein: 45, kcal: 560, source: 'ตามสั่ง / โรงอาหาร' },
+          { name: 'ข้าวกะเพราอกไก่/หมูสับ (น้ำมันน้อย) + ไข่ดาวน้ำ', protein: 38, kcal: 540, source: 'ร้านตามสั่ง' },
+          { name: 'สุกี้น้ำไก่/หมู ใส่ไข่ + วุ้นเส้น', protein: 36, kcal: 440, source: 'โรงอาหาร / ตามสั่ง' },
+          { name: 'ข้าวหมูแดงไม่มัน + ไข่ต้ม 1 ฟอง (ราดน้ำน้อย)', protein: 35, kcal: 550, source: 'โรงอาหาร' }
+        ]
+      },
+      preball: {
+        label: 'ก่อนเล่นบาส 60 นาที (เติมแรงสปรินต์)',
+        hint: 'ห้ามปล่อยท้องว่างก่อนลงสนาม!',
+        options: [
+          { name: 'กล้วยหอม 1 ลูก + นมโปรตีน/นมจืด 1 ขวด', protein: 18, kcal: 240, source: '7-Eleven' },
+          { name: 'แซนด์วิชทูน่า/อกไก่ 1 ชิ้น (ตัดขอบ)', protein: 16, kcal: 230, source: '7-Eleven' },
+          { name: 'อกไก่นุ่ม 1 ซอง + กล้วยหอม 1 ลูก', protein: 26, kcal: 210, source: '7-Eleven' },
+          { name: 'ขนมปังโฮลวีต 2 แผ่น + ไข่ต้ม 2 ฟอง', protein: 18, kcal: 280, source: 'บ้าน / 7-Eleven' }
+        ]
+      },
+      post: {
+        label: 'หลังซ้อม / หลังบาส (ซ่อมกล้ามเนื้อ)',
+        hint: 'ใช้เวย์ที่มีอยู่ให้คุ้มสุด',
+        options: [
+          { name: 'เวย์ Power of Chocolate 1 สกู๊ป + น้ำเย็น', protein: 25, kcal: 140, source: 'ที่บ้าน' },
+          { name: 'เวย์ Power of Chocolate 1.5 สกู๊ป + น้ำเย็น', protein: 37, kcal: 210, source: 'ที่บ้าน' },
+          { name: 'เวย์ 1 สกู๊ป + ไข่ต้ม 2 ฟอง', protein: 37, kcal: 280, source: 'ที่บ้าน' }
+        ]
+      },
+      dinner: {
+        label: 'มื้อเย็น (กับข้าวบ้าน / ตามสั่ง)',
+        hint: 'โปรตีนสูง คาร์บพอดี ไม่กินล้น',
+        options: [
+          { name: 'ข้าว 1 ทัพพี + ต้มจืดเต้าหู้หมูสับ + ไข่เจียวทอดน้ำมันน้อย', protein: 38, kcal: 520, source: 'กับข้าวบ้าน' },
+          { name: 'ข้าว 1 ทัพพี + อกไก่/หมูผัดพริกไทยดำ + ผักลวก', protein: 42, kcal: 500, source: 'ตามสั่ง / บ้าน' },
+          { name: 'ปลานึ่ง/ปลาย่าง 1 ตัว + ข้าว 1 ทัพพี + ผักต้ม', protein: 40, kcal: 460, source: 'กับข้าวบ้าน' },
+          { name: 'สลัดอกไก่ 7-11 (น้ำสลัดครึ่งซอง) + ไข่ลวก 2 ฟอง', protein: 36, kcal: 360, source: '7-Eleven' }
+        ]
+      }
+    };
+
+    const BOSSES = [
+      { id: 'b1', week: 'WEEK 1 BOSS', title: 'The Baseline Breaker', req: 'วัดสถิติเริ่มต้นครบ 4 อย่าง (วิดพื้น/โหนบาร์/กระโดด/น้ำหนัก) + เคลียร์ภารกิจอย่างน้อย 4 วัน', xp: 150 },
+      { id: 'b2', week: 'WEEK 2 BOSS', title: 'No-Skip Fuel Master', req: 'กินครบ 2–3 มื้อ + เติมคาร์บก่อนบาสติดต่อกัน 5 วัน (ไม่ปล่อยท้องว่างไปเล่นบาส)', xp: 150 },
+      { id: 'b3', week: 'WEEK 3 BOSS', title: 'Gravity Crusher', req: 'ทำ Negative Pull-Up ช้าๆ 5 วิ × 4 ครั้งนิ่งๆ + Bulgarian Split Squat ดัมเบล 10 กก. ครบ 3 เซ็ต', xp: 150 },
+      { id: 'b4', week: 'WEEK 4 BOSS', title: 'Above The Rim Check', req: 'เทสต์ซ้ำสัปดาห์ที่ 4: วิดพื้นเพิ่มอย่างน้อย +5 ครั้ง หรือกระโดดสูงขึ้น +3 ซม. พร้อมลองดึงข้อจริง!', xp: 150 }
+    ];
+
+    const RANKS = [
+      { minXp: 0, name: 'LV.1 ROOKIE' },
+      { minXp: 300, name: 'LV.2 STREETBALLER' },
+      { minXp: 750, name: 'LV.3 RIM GRAZER' },
+      { minXp: 1400, name: 'LV.4 SKY WALKER' },
+      { minXp: 2200, name: 'LV.5 ABOVE THE RIM' }
+    ];
+
+    let state = {
+      currentDay: 1,
+      soundOn: true,
+      completedQuests: {}, // { "1": { workout: true, ... } }
+      gachaDoneCount: 0,
+      bossesDone: {},
+      selectedMeals: { lunch: 0, preball: 0, post: 0, dinner: 0 },
+      stats: { pushup: '', hang: '', vert: '', weight: '79' },
+      selectedWeekday: 0
+    };
+
+    let activeGacha = null;
+    let timerSeconds = 90;
+    let timerDefault = 90;
+    let timerInterval = null;
+    let audioCtx = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = Object.assign({}, state, parsed);
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function playBeep(freq, duration, type = 'sine') {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function calcXp() {
+      let xp = state.gachaDoneCount * 25;
+      Object.values(state.completedQuests).forEach(dayObj => {
+        DAILY_QUESTS.forEach(q => {
+          if (dayObj && dayObj[q.id]) xp += q.xp;
+        });
+      });
+      BOSSES.forEach(b => {
+        if (state.bossesDone[b.id]) xp += b.xp;
+      });
+      return xp;
+    }
+
+    function countFullDays() {
+      let count = 0;
+      for (let d = 1; d <= 30; d++) {
+        const obj = state.completedQuests[String(d)];
+        if (obj && DAILY_QUESTS.every(q => obj[q.id])) count++;
+      }
+      return count;
+    }
+
+    function renderHUD() {
+      const xp = calcXp();
+      const fullDays = countFullDays();
+      const bossesCount = BOSSES.filter(b => state.bossesDone[b.id]).length;
+
+      let currentRank = RANKS[0];
+      let nextRank = RANKS[1];
+      for (let i = 0; i < RANKS.length; i++) {
+        if (xp >= RANKS[i].minXp) {
+          currentRank = RANKS[i];
+          nextRank = RANKS[i + 1] || null;
+        }
+      }
+
+      document.getElementById('rank-badge').textContent = currentRank.name;
+      document.getElementById('stat-xp').textContent = `${xp.toLocaleString()} XP`;
+      document.getElementById('stat-days').textContent = `${fullDays} / 30`;
+      document.getElementById('stat-bosses').textContent = `${bossesCount} / 4`;
+
+      if (nextRank) {
+        const range = nextRank.minXp - currentRank.minXp;
+        const progress = Math.min(100, Math.round(((xp - currentRank.minXp) / range) * 100));
+        document.getElementById('next-rank-text').textContent = `อีก ${nextRank.minXp - xp} XP เพื่ออัปแรงก์ ${nextRank.name.replace(/^LV\.\d+\s/, '')}`;
+        document.getElementById('xp-pct').textContent = `${progress}%`;
+        document.getElementById('xp-bar').style.width = `${progress}%`;
+      } else {
+        document.getElementById('next-rank-text').textContent = 'แรงก์สูงสุดแล้ว! พร้อมลุยสนามจริง';
+        document.getElementById('xp-pct').textContent = '100%';
+        document.getElementById('xp-bar').style.width = '100%';
+      }
+
+      document.getElementById('sound-label').textContent = state.soundOn ? 'เสียง: เปิด' : 'เสียง: ปิด';
+    }
+
+    function renderQuests() {
+      const dayKey = String(state.currentDay);
+      const sched = WEEK_SCHEDULE[(state.currentDay - 1) % 7];
+      document.getElementById('day-counter').textContent = `DAY ${String(state.currentDay).padStart(2, '0')}`;
+      document.getElementById('current-day-title').textContent = `วันที่ ${state.currentDay} — ${sched.day}: ${sched.title}`;
+
+      const dayState = state.completedQuests[dayKey] || {};
+      const container = document.getElementById('quest-list');
+      container.innerHTML = DAILY_QUESTS.map(q => {
+        const done = Boolean(dayState[q.id]);
+        return `
+          <button type="button" data-quest="${q.id}" class="quest-card flex w-full items-center justify-between gap-3 rounded-xl border ${done ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-[#262E3B] bg-[#0E1013] hover:border-orange-500/40'} p-3.5 text-left">
+            <div class="flex items-start gap-3">
+              <div class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${done ? 'border-emerald-400 bg-emerald-500 text-[#0E1013]' : 'border-slate-600 bg-transparent'}">
+                ${done ? '<i data-lucide="check" class="h-3.5 w-3.5"></i>' : ''}
+              </div>
+              <div>
+                <div class="text-sm font-semibold ${done ? 'text-emerald-300 line-through' : 'text-white'}">${q.title}</div>
+                <div class="mt-0.5 text-xs text-slate-400">${q.desc}</div>
+              </div>
+            </div>
+            <span class="shrink-0 rounded-lg bg-[#161B22] px-2.5 py-1 font-mono text-xs font-semibold ${done ? 'text-emerald-400' : 'text-orange-400'}">+${q.xp} XP</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-quest]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qid = btn.getAttribute('data-quest');
+          if (!state.completedQuests[dayKey]) state.completedQuests[dayKey] = {};
+          const wasDone = Boolean(state.completedQuests[dayKey][qid]);
+          state.completedQuests[dayKey][qid] = !wasDone;
+          saveState();
+          renderQuests();
+          renderHUD();
+          if (!wasDone) {
+            playBeep(660, 0.12, 'triangle');
+            const allDone = DAILY_QUESTS.every(q => state.completedQuests[dayKey][q.id]);
+            if (allDone) {
+              playBeep(880, 0.25, 'triangle');
+              showToast(`เคลียร์วันที่ ${state.currentDay} ครบ 100%! โหดมาก!`);
+              if (typeof confetti === 'function') {
+                confetti({ particleCount: 70, spread: 65, origin: { y: 0.7 } });
+              }
+            }
+          }
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderMeals() {
+      const slotsEl = document.getElementById('meal-slots');
+      let totalProtein = 0;
+      let totalKcal = 0;
+
+      const html = Object.keys(MEAL_DATA).map(slotKey => {
+        const slot = MEAL_DATA[slotKey];
+        const idx = state.selectedMeals[slotKey] || 0;
+        const item = slot.options[idx];
+        totalProtein += item.protein;
+        totalKcal += item.kcal;
+
+        return `
+          <div class="rounded-xl border border-[#262E3B] bg-[#0E1013] p-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-semibold text-sky-400">${slot.label}</div>
+                <div class="text-[11px] text-slate-500">${slot.hint}</div>
+              </div>
+              <button type="button" data-swap="${slotKey}" class="inline-flex items-center gap-1 rounded-lg border border-[#262E3B] bg-[#161B22] px-2.5 py-1 text-xs text-slate-300 hover:border-orange-500 hover:text-white">
+                <i data-lucide="refresh-cw" class="h-3 w-3"></i>
+                <span>เปลี่ยน</span>
+              </button>
+            </div>
+            <div class="mt-3 text-sm font-bold text-white">${item.name}</div>
+            <div class="mt-2 flex flex-wrap items-center gap-2 font-mono text-xs">
+              <span class="rounded-md bg-orange-500/15 px-2 py-0.5 text-orange-400">โปรตีน ~${item.protein}g</span>
+              <span class="rounded-md bg-slate-800 px-2 py-0.5 text-slate-300">~${item.kcal} kcal</span>
+              <span class="text-slate-500">${item.source}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      slotsEl.innerHTML = html;
+      document.getElementById('meal-totals').textContent = `~${totalProtein}g โปรตีน · ~${totalKcal.toLocaleString()} kcal`;
+      const pct = Math.min(100, Math.round((totalProtein / 130) * 100));
+      document.getElementById('protein-bar').style.width = `${pct}%`;
+      const statusEl = document.getElementById('protein-status');
+      if (totalProtein >= 120) {
+        statusEl.textContent = 'โปรตีนถึงเป้าแล้ว! ร่างกายมีวัตถุดิบสร้างกล้ามและฟื้นตัวหลังเล่นบาสเต็มที่';
+        statusEl.className = 'mt-1.5 text-xs text-emerald-400';
+      } else {
+        statusEl.textContent = `ยังขาดอีก ~${120 - totalProtein}g ลองเปลี่ยนมื้อหลังซ้อมเป็นเวย์ 1.5 สกู๊ป หรือเพิ่มไข่ต้ม 2 ฟอง`;
+        statusEl.className = 'mt-1.5 text-xs text-amber-300';
+      }
+
+      slotsEl.querySelectorAll('[data-swap]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-swap');
+          const len = MEAL_DATA[key].options.length;
+          state.selectedMeals[key] = ((state.selectedMeals[key] || 0) + 1) % len;
+          saveState();
+          playBeep(520, 0.08);
+          renderMeals();
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderBosses() {
+      const list = document.getElementById('boss-list');
+      list.innerHTML = BOSSES.map(b => {
+        const defeated = Boolean(state.bossesDone[b.id]);
+        return `
+          <div class="flex flex-col justify-between gap-3 rounded-xl border ${defeated ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-[#262E3B] bg-[#0E1013]'} p-4 sm:flex-row sm:items-center">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-semibold ${defeated ? 'text-emerald-400' : 'text-orange-400'}">${b.week}</span>
+                ${defeated ? '<span class="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">DEFEATED</span>' : ''}
+              </div>
+              <div class="mt-0.5 font-display text-base font-bold text-white">${b.title}</div>
+              <p class="mt-0.5 text-xs text-slate-400">${b.req}</p>
+            </div>
+            <button type="button" data-boss="${b.id}" class="shrink-0 rounded-xl px-4 py-2 text-xs font-bold transition ${defeated ? 'border border-emerald-500/40 bg-emerald-500/20 text-emerald-300' : 'bg-orange-500 text-[#0E1013] hover:bg-orange-400'}">
+              ${defeated ? 'โค่นแล้ว ✓' : `เคลียร์บอส +${b.xp} XP`}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-boss]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const bid = btn.getAttribute('data-boss');
+          const was = Boolean(state.bossesDone[bid]);
+          state.bossesDone[bid] = !was;
+          saveState();
+          renderBosses();
+          renderHUD();
+          if (!was) {
+            playBeep(780, 0.22, 'triangle');
+            showToast('โค่นบอสสำเร็จ! รับ +150 XP');
+            if (typeof confetti === 'function') {
+              confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
+            }
+          }
+        });
+      });
+
+      document.getElementById('log-pushup').value = state.stats.pushup || '';
+      document.getElementById('log-hang').value = state.stats.hang || '';
+      document.getElementById('log-vert').value = state.stats.vert || '';
+      document.getElementById('log-weight').value = state.stats.weight || '';
+    }
+
+    function renderWorkoutTab() {
+      const pills = document.getElementById('weekday-pills');
+      pills.innerHTML = WEEK_SCHEDULE.map((w, idx) => `
+        <button type="button" data-wday="${idx}" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition ${state.selectedWeekday === idx ? 'bg-orange-500 text-[#0E1013]' : 'bg-[#0E1013] text-slate-300 hover:text-white'}">
+          ${w.day}
+        </button>
+      `).join('');
+
+      pills.querySelectorAll('[data-wday]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedWeekday = Number(btn.getAttribute('data-wday'));
+          saveState();
+          renderWorkoutTab();
+        });
+      });
+
+      const w = WEEK_SCHEDULE[state.selectedWeekday];
+      document.getElementById('workout-detail').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#262E3B] pb-3">
+          <h3 class="font-display text-lg font-bold text-white">${w.day}: ${w.title}</h3>
+          <span class="font-mono text-xs text-sky-400">${w.time}</span>
+        </div>
+        <div class="mt-3 space-y-2.5">
+          ${w.exercises.map(ex => `
+            <div class="rounded-xl border border-[#262E3B] bg-[#0E1013] p-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-sm font-bold text-white">${ex.name}</div>
+                <div class="flex items-center gap-2 font-mono text-xs">
+                  <span class="rounded bg-orange-500/15 px-2 py-0.5 text-orange-400">${ex.sets}</span>
+                  <span class="rounded bg-slate-800 px-2 py-0.5 text-slate-300">พัก ${ex.rest}</span>
+                </div>
+              </div>
+              <p class="mt-1 text-xs text-slate-400">${ex.cue}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function updateTimerDisplay() {
+      const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const secs = String(timerSeconds % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      document.getElementById('timer-start').textContent = 'เริ่มจับเวลา';
+    }
+
+    function initEvents() {
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          ['quests', 'meals', 'bosses', 'workout'].forEach(t => {
+            document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== target);
+          });
+        });
+      });
+
+      // Day arrows
+      document.getElementById('prev-day').addEventListener('click', () => {
+        if (state.currentDay > 1) {
+          state.currentDay--;
+          saveState();
+          renderQuests();
+        }
+      });
+      document.getElementById('next-day').addEventListener('click', () => {
+        if (state.currentDay < 30) {
+          state.currentDay++;
+          saveState();
+          renderQuests();
+        }
+      });
+
+      // Sound toggle
+      document.getElementById('sound-toggle').addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        saveState();
+        renderHUD();
+        if (state.soundOn) playBeep(600, 0.08);
+      });
+
+      // Reset modal
+      const modal = document.getElementById('reset-modal');
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('cancel-reset').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('confirm-reset').addEventListener('click', () => {
+        state.currentDay = 1;
+        state.completedQuests = {};
+        state.gachaDoneCount = 0;
+        state.bossesDone = {};
+        saveState();
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        renderHUD();
+        renderQuests();
+        renderBosses();
+        showToast('รีเซ็ตชาเลนจ์เรียบร้อย พร้อมเริ่มใหม่!');
+      });
+
+      // Gacha spin
+      document.getElementById('spin-gacha').addEventListener('click', () => {
+        const pick = GACHA_POOL[Math.floor(Math.random() * GACHA_POOL.length)];
+        activeGacha = pick;
+        const box = document.getElementById('gacha-box');
+        box.classList.remove('animate-pop');
+        void box.offsetWidth;
+        box.classList.add('animate-pop');
+
+        document.getElementById('gacha-tag').textContent = pick.tag;
+        document.getElementById('gacha-title').textContent = pick.title;
+        document.getElementById('gacha-desc').textContent = pick.desc;
+        const doneBtn = document.getElementById('complete-gacha');
+        doneBtn.disabled = false;
+        doneBtn.classList.remove('opacity-40');
+        playBeep(540, 0.09, 'square');
+      });
+
+      document.getElementById('complete-gacha').addEventListener('click', () => {
+        if (!activeGacha) return;
+        state.gachaDoneCount++;
+        saveState();
+        renderHUD();
+        playBeep(820, 0.16, 'triangle');
+        showToast(`สุดยอด! เคลียร์ "${activeGacha.title}" รับ +25 XP`);
+        activeGacha = null;
+        const doneBtn = document.getElementById('complete-gacha');
+        doneBtn.disabled = true;
+        doneBtn.classList.add('opacity-40');
+      });
+
+      // Shuffle all meals
+      document.getElementById('shuffle-all-meals').addEventListener('click', () => {
+        Object.keys(MEAL_DATA).forEach(k => {
+          const len = MEAL_DATA[k].options.length;
+          state.selectedMeals[k] = Math.floor(Math.random() * len);
+        });
+        saveState();
+        playBeep(580, 0.1);
+        renderMeals();
+        showToast('สุ่มเซ็ตอาหารใหม่ทั้งวันให้แล้ว!');
+      });
+
+      // Save baseline stats
+      document.getElementById('save-stats-btn').addEventListener('click', () => {
+        state.stats = {
+          pushup: document.getElementById('log-pushup').value,
+          hang: document.getElementById('log-hang').value,
+          vert: document.getElementById('log-vert').value,
+          weight: document.getElementById('log-weight').value
+        };
+        saveState();
+        playBeep(680, 0.12);
+        showToast('บันทึกสถิติส่วนตัวเรียบร้อย!');
+      });
+
+      // Timer controls
+      document.querySelectorAll('.preset-timer').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopTimer();
+          timerDefault = Number(btn.getAttribute('data-sec'));
+          timerSeconds = timerDefault;
+          updateTimerDisplay();
+        });
+      });
+
+      document.getElementById('timer-start').addEventListener('click', () => {
+        if (timerInterval) {
+          stopTimer();
+          return;
+        }
+        if (timerSeconds <= 0) timerSeconds = timerDefault;
+        document.getElementById('timer-start').textContent = 'หยุดชั่วคราว';
+        timerInterval = setInterval(() => {
+          timerSeconds--;
+          updateTimerDisplay();
+          if (timerSeconds <= 0) {
+            stopTimer();
+            playBeep(920, 0.35, 'square');
+            showToast('หมดเวลาพัก! ลุยเซ็ตต่อไปเลย!');
+          }
+        }, 1000);
+      });
+
+      document.getElementById('timer-reset').addEventListener('click', () => {
+        stopTimer();
+        timerSeconds = timerDefault;
+        updateTimerDisplay();
+      });
+    }
+
+    loadState();
+    initEvents();
+    renderHUD();
+    renderQuests();
+    renderMeals();
+    renderBosses();
+    renderWorkoutTab();
+    updateTimerDisplay();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
